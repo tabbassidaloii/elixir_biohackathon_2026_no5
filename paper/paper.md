@@ -19,6 +19,10 @@ authors:
     orcid: 0000-0002-1861-8947
     affiliation: 3
     role: DSW Knowledge Model implementation, Writing – review & editing
+  - name: Toni Hermoso Pulido
+    orcid: 0000-0003-2016-6465
+    affiliation: 4
+    role: Software, Writing – review & editing
   - name: Tooba Abbassi-Daloii
     orcid: 0000-0002-4904-3269
     affiliation: 1
@@ -32,6 +36,9 @@ affiliations:
   - name: Institute of Biomedical Technologies (ITB), National Research Council (CNR), Italy
     ror: 04ehykb85
     index: 3
+  - name: Centre for Genomic Regulation (CRG), The Barcelona Institute of Science and Technology, Barcelona, Spain
+    ror: 03wyzt892
+    index: 4
 date: November 2026
 cito-bibliography: paper.bib
 event: BH26EU
@@ -47,7 +54,7 @@ authors_short: Nevruz, B. \emph{et al.}
 
 Interoperability practices developed within research projects, institutes, and scientific communities are often scattered across presentation slides, internal wikis, spreadsheets, and email threads. Because they are rarely documented in a consistent format, these practices are hard to find, compare, and reuse. In Project 5 at BioHackathon Europe 2026, we developed a self-service submission and visualisation workflow built around the RDMkit Data Life Cycle.
 
-Historically we have tried to capture these community practices through surveys, spreadsheets and guided interviews. These methodologies do not scale, are not easily systematically applied, are time-consuming, and questions and answers often require post-collection harmonisation and integration. For those reasons, we have implemented a portal to simplify this process, and to visualise those best practices. We firstly reviewed our existing 41-question lifecycle survey questions and mapped its expected answers (fields) to relevant controlled vocabularies, ontologies, registries, and community standards. For example, questions around databases used for source data or upload destinations for data can be prepopulated from a registry of 'databases' such as FAIRsharing. Based on such information, we designed an interface which provides dropdown selections from these 'dropdown sources'. Furthermore, where a contribution from a submitter cannot be provided from a suitable dropdown option, we incorporate free-text inputs which are subsequently curator-reviewed and an appropriate mapping to a resource is then fed back to the drop down options for future contributors. Submitted practices can be exported in machine-readable formats (JSON and YAML) and explored across different visual views, while keeping the respondents' original descriptions intact, capturing information necessary for attribution and credit. Hosted on GitHub Pages alongside public documentation, the platform gives communities an open, maintainable way to share, compare, and refine their interoperability practices.
+Historically we have tried to capture these community practices through surveys, spreadsheets and guided interviews. These methodologies do not scale, are not easily systematically applied, are time-consuming, and questions and answers often require post-collection harmonisation and integration. For those reasons, we have implemented a portal to simplify this process, and to visualise those best practices. We firstly reviewed our existing 41-question lifecycle survey questions and mapped its expected answers (fields) to relevant controlled vocabularies, ontologies, registries, and community standards. For example, questions around databases used for source data or upload destinations for data can be prepopulated from a registry of 'databases' such as FAIRsharing. Based on such information, we designed an interface which provides dropdown selections from these 'dropdown sources'. Furthermore, where a contribution from a submitter cannot be provided from a suitable dropdown option, we incorporate free-text inputs. A large language model (LLM) proposes matching resources, registry lookups verify them, and curators check that each term fits its question before the mapping is fed back to the drop down options for future contributors. Submitted practices can be exported in machine-readable formats (JSON and YAML) and explored across different visual views, while keeping the respondents' original descriptions intact, capturing information necessary for attribution and credit. Hosted on GitHub Pages alongside public documentation, the platform gives communities an open, maintainable way to share, compare, and refine their interoperability practices.
 
 # Introduction
 
@@ -79,7 +86,7 @@ We went through each survey question to identify which concept it captures, to w
 
 Users can enter data in four ways: by filling out the questionnaire in the Data Stewardship Wizard (DSW) [@Pergl2019] and importing the output, by completing the form directly in the web interface, by loading an existing (for example where someone started a submission but did not finish) JSON practice file, or by using the "Fill it with Agent" prompt to draft a structured JSON practice file from existing project documentation. A common central JSON file supplies the reviewed dropdown options to both DSW and the web interface, ensuring consistency between submission interfaces.
 
-When none of the listed options fit, respondents can enter free text. An LLM-assisted step suggests matching ontology or registry terms, which the user reviews before submitting. Before any new free-text terms are added to the shared options file, an administrator checks that they fit the question context—for instance, making sure a workflow step is not entered where a role is expected.
+When none of the listed options fit, respondents can enter free text. A review service turns each free-text answer into candidate registry and ontology terms: an LLM proposes them, and registry lookups check them. The respondent confirms the proposed terms. An administrator then checks that each term fits its question (for instance, that a file format has not been entered where an analysis operation is expected) before approved terms are added to the shared options file.
 
 ```mermaid
 graph TD;
@@ -99,7 +106,7 @@ graph TD;
 
     subgraph Controlled Vocabulary & LLM Mapping
         C -->|Select Pre-mapped Choice| D1[Dropdown Options: T4FS / EDAM / bio.tools]
-        C -->|Enter Free-Text Answer| D2[LLM Ontology Suggester]
+        C -->|Enter Free-Text Answer| D2[LLM Proposal & Registry Check]
         D2 -->|Review & Confirm Mapping| C
     end
 
@@ -110,8 +117,8 @@ graph TD;
     end
 
     subgraph Admin Validation & Feedback Loop
-        C -->|Submit for Curation| F1[Admin Review & Semantic QC]
-        F1 -->|Sanity Check: e.g. Role vs Process| F2[Validate Free-Text & Ontology Mappings]
+        C -->|Submit for Curation| F1[Admin Review & Fit Check]
+        F1 -->|Class & EDAM Region Check| F2[Validate Free-Text & Ontology Mappings]
         F2 -->|Add Approved New Options| OPT
     end
 ```
@@ -147,13 +154,21 @@ Table: Summary of questionnaire sections mapped to resource types and candidate 
 
 ## Prototype implementation and GitHub-hosted deployment
 
-We built an initial web prototype (`https://bh.bilgehan.nl/submit`) and matching DSW templates backed by the shared JSON options file, and used test responses to prototype the LLM-based term suggester and administrator review step. In the interface, users can complete submissions via direct form entry, DSW import, existing JSON upload, or the `"Fill it with Agent"` prompt, and explore submitted practices in an interactive network view.
+We built an initial web prototype (`https://bh.bilgehan.nl/submit`) and matching DSW templates backed by the shared JSON options file, together with a review service that maps free-text answers to registry and ontology terms (next section). In the interface, users can complete submissions via direct form entry, DSW import, existing JSON upload, or the `"Fill it with Agent"` prompt, and explore submitted practices in an interactive network view.
 
 ![Self-service submission interface showing the seven-stage RDMkit lifecycle stepper, curated dropdown options, and the "Fill it with Agent" workflow.](figures/submit-interface.png)
 
 The network visualisation frames mapped terms around the seven-stage RDMkit Data Life Cycle ring and provides switchable **Community** and **Role** views, enabling users either to compare practices across scientific domains or to inspect tools, standards, and stage responsibilities by stakeholder role (such as Data Steward or Researcher). Users can also export machine-readable records (JSON and JSON-LD) and download per-submission lifecycle diagrams in SVG, PNG, PDF, and draw.io formats. To make it easier for the community to contribute new practices and help maintain the site through pull requests, the submission, exploration, and documentation portal is deployed on GitHub Pages (`https://biocorecrg.github.io/biohackathon-community-practices-2026/` and `https://biocorecrg.github.io/biohackathon-community-practices-2026/docs/`).
 
 ![Interactive RDM Data Life Cycle network view displaying practices across the seven lifecycle stages with switchable Community and Role perspectives.](figures/network-view.png)
+
+## LLM-assisted term mapping and admin review
+
+We built a review service that turns free-text answers into registry and ontology terms. It sends each answer to an LLM, together with its question and the resource classes that question accepts. The model lists the software, databases, standards, file formats, roles and EDAM topics the answer names, and gives a short reason for each. The prompt tells it to report only what the answer mentions and never to invent an identifier. We treat this output as a proposal, not a mapping. Software is looked up in bio.tools, EDAM terms in the Ontology Lookup Service (OLS4), and standards in FAIRsharing. If the registry name does not match the answer, the identifier is dropped. Confidence comes from this registry check, not from the model. Each proposal keeps the answer excerpt and the reason it came from, so respondents and administrators can see why a term was suggested. When no model is configured, a rule-based extractor proposes the candidates instead.
+
+A verified term can still answer the wrong question, for example a file format entered where an analysis operation is expected. Each question therefore has an expectation profile: the resource classes it accepts and the EDAM branches its answers should or should not fall under. A fit check compares each item with this profile, using the EDAM hierarchy in OLS4. It is deterministic and uses no LLM. It marks each item `fit`, `check`, `mismatch` or `unassessable`. The admin page lists flagged items first with the reason and suggests a better question where one exists. The administrator can move, keep or replace the item, or re-run a registry lookup that failed. Moves carry over into the published, curated set.
+
+We calibrated the fit check on the curated practices, using 158 correctly placed items and 474 misplaced cases created by moving each item to a random question in another lifecycle stage, three times. Counting only `mismatch` verdicts as flags, precision was 0.90 and recall 0.12; counting `check` as well, precision was 0.84 and recall 0.29. Low recall reflects sparse annotation: only 23 of 148 practices carry EDAM terms directly, while another 19 name a bio.tools-registered tool whose record could supply them. Some profiles were also narrower than real answers. Question 4.1, for example, excludes tools, yet its curated practices list them, so the question or its profile needs revising.
 
 ## Visualisation mockups and seed examples
 
@@ -175,7 +190,7 @@ Discussions with other BioHackathon projects helped clarify our data model and i
 
 1. **Refining the questionnaire-to-resource mapping:** Review and validate the initial mapping across all 41 questions with domain experts and ontology maintainers to confirm that the selected vocabularies, registries, and dropdown options fit each field. We have also allowed feedback in the interface for each question, for example enabling submitters to highlight missing resources that could be used to populate the dropdown selections.
 2. **Syncing with existing RDM resources:** Set up automated workflows to exchange practice records and updated vocabulary lists between GitHub, RDMkit Tool Assemblies, DSW knowledge models, and FAIRsharing. Initial discussions are underway with bio.tools, and are slightly more advanced with RDMkit and FAIRsharing.
-3. **Curation rules and production setup:** Move the LLM term-suggestion step into production and agree on clear review criteria for pull requests and new dropdown options. Create an 'admin' team and agree a process to review 'free text' mappings.
+3. **Curation rules and production setup:** Move the LLM term-suggestion step into production and agree on clear review criteria for pull requests and new dropdown options. Create an 'admin' team and agree a process to review 'free text' mappings. Extend the fit check with a verdict for the whole answer, similarity scores for nearby terms and mappings between ontologies; show its warnings in the submission form without blocking it; add an overview grid of questions × communities; and revise the question profiles that calibration found too narrow.
 4. **Broader testing and naming:** Add example practices from more domains, test the interface with data stewards, and choose a permanent name for the tool.
 
 ## Acknowledgements
