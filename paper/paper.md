@@ -19,6 +19,10 @@ authors:
     orcid: 0000-0002-1861-8947
     affiliation: 3
     role: DSW Knowledge Model implementation, Writing – review & editing
+  - name: Federico Bianchini
+    orcid: 0000-0002-9016-4820
+    affiliation: 4 
+    role: Conceptualization, Writing – review & editing
   - name: Tooba Abbassi-Daloii
     orcid: 0000-0002-4904-3269
     affiliation: 1
@@ -32,6 +36,9 @@ affiliations:
   - name: Institute of Biomedical Technologies (ITB), National Research Council (CNR), Italy
     ror: 04ehykb85
     index: 3
+- name: University of Oslo
+    ror: 01xtthb56
+    index: 4
 date: November 2026
 cito-bibliography: paper.bib
 event: BH26EU
